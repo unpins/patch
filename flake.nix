@@ -52,14 +52,6 @@
           # runtime — which is what every distro build ships. Pre-seed the
           # autoconf cache var; the test suite still finds ed on PATH.
           configureFlags = (old.configureFlags or [ ]) ++ [ "ac_cv_path_ED=ed" ];
-          # Drop the flaky `bad-filenames` test: its `emit_patch | patch`
-          # pipeline races — when patch fast-fails on a bad name, `cat` loses
-          # the write and prints "cat: write error: Broken pipe", which 2>&1
-          # captures into the compared output. It lost the race on i686. The
-          # other 48 tests run.
-          postPatch = (old.postPatch or "") + ''
-            sed -i '/^\tbad-filenames \\$/d' tests/Makefile.am tests/Makefile.in
-          '';
         });
       windowsBuild = import ./cosmo.nix { inherit unpins-lib; };
     };
