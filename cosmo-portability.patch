@@ -1,0 +1,97 @@
+Portability fixes for building GNU patch with cosmocc (Windows target).
+
+1. DIRFD_INVALID constant expression: safe.h derives the sentinel as
+   `-1 - (AT_FDCWD == -1)`. Under cosmocc AT_FDCWD is an `extern const int`
+   resolved at link time, not a #define, so the enum initializer is not a
+   constant expression. AT_FDCWD is never -1 on cosmo, so pin the result, -1.
+
+2. makedirs collision: cosmocc's libc exports `makedirs(const char *,
+   unsigned)`, which conflicts with patch's private `static void
+   makedirs(char const *)` in util.c. Rename the helper to patch_makedirs
+   (`try_makedirs_errno` is a different identifier and stays as is).
+
+--- a/src/safe.h
++++ b/src/safe.h
+@@ -23,7 +23,7 @@
+    AT_FDCWD.  Normally the value is -1, but it is -2 on perverse
+    platforms where AT_FDCWD == -1.  */
+ 
+-enum { DIRFD_INVALID = -1 - (AT_FDCWD == -1) };
++enum { DIRFD_INVALID = -1 };
+ 
+ extern bool unsafe;
+ 
+--- a/src/util.c
++++ b/src/util.c
+@@ -46,7 +46,7 @@
+ 
+ enum backup_type backup_type;
+ 
+-static void makedirs (char const *);
++static void patch_makedirs (char const *);
+ static void Write (int, void const *, idx_t);
+ 
+ typedef struct
+@@ -460,7 +460,7 @@
+ 	    {
+ 	      if (errno != try_makedirs_errno)
+ 		pfatal ("Can't create file %s", quotearg (bakname));
+-	      makedirs (bakname);
++	      patch_makedirs (bakname);
+ 	      try_makedirs_errno = 0;
+ 	    }
+ 	  if (close (fd) != 0)
+@@ -477,7 +477,7 @@
+ 	    {
+ 	      if (errno == try_makedirs_errno)
+ 		{
+-		  makedirs (bakname);
++		  patch_makedirs (bakname);
+ 		  try_makedirs_errno = 0;
+ 		}
+ 	      else if (errno == EXDEV)
+@@ -551,7 +551,7 @@
+ 	  if (safe_symlink (buffer, to) != 0)
+ 	    {
+ 	      if (errno == ENOENT && ! to_dir_known_to_exist)
+-		makedirs (to);
++		patch_makedirs (to);
+ 	      if (safe_symlink (buffer, to) != 0)
+ 		pfatal ("Can't create %s %s", "symbolic link", to);
+ 	    }
+@@ -575,7 +575,7 @@
+ 	      if (errno == ENOENT
+ 		  && (to_errno == -1 || to_errno == ENOENT))
+ 		{
+-		  makedirs (to);
++		  patch_makedirs (to);
+ 		  to_dir_known_to_exist = true;
+ 		  defer_signals ();
+ 		  if (safe_rename (from, to) == 0)
+@@ -644,7 +644,7 @@
+   if (fd < 0 && !to_dir_known_to_exist && errno == ENOENT)
+     {
+       char *f = xstrdup (file);
+-      makedirs (f);
++      patch_makedirs (f);
+       free (f);
+       defer_signals ();
+       fd = safe_open (file, O_CREAT | O_TRUNC | open_flags, mode);
+@@ -1320,7 +1320,7 @@
+    Ignore the last element of 'filename'.  */
+ 
+ static void
+-makedirs (char const *name)
++patch_makedirs (char const *name)
+ {
+   char *filename = xstrdup (name);
+   char *f;
+@@ -1749,7 +1749,7 @@
+   undefer_signals ();
+   if (0 <= fd || errno != ENOENT)
+     return fd;
+-  makedirs (template);
++  patch_makedirs (template);
+   defer_signals ();
+   fd = safe_open (template, flags, mode);
+   out->exists = fd < 0 ? nullptr : volatilize (template);
