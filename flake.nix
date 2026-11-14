@@ -41,11 +41,10 @@
         let drv = pkgs.pkgsStatic.gnupatch; in
         drv.overrideAttrs (old: {
           # Run GNU patch's testsuite on native runners; auto-skips on crosses
-          # the build host can't execute. `ed` is a check-only input: the
-          # ed-style-patch tests shell out to it.
+          # the build host can't execute. The ed-style-patch tests shell out
+          # to `ed`, which the nixpkgs recipe already has in nativeCheckInputs.
           doCheck = drv.stdenv.buildPlatform.canExecute drv.stdenv.hostPlatform;
-          nativeCheckInputs = (old.nativeCheckInputs or [ ]) ++ [ pkgs.buildPackages.ed ];
-          # ... but having `ed` on PATH at configure time makes
+          # Having `ed` on PATH at configure time makes
           # `AC_PATH_PROG([ED], [ed], [ed])` bake its ABSOLUTE store path into
           # EDITOR_PROGRAM, so the shipped binary carries a store ref that does
           # not exist on a user's machine (and drags ed's closure). patch runs
