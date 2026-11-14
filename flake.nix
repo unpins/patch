@@ -24,14 +24,14 @@
       inherit self;
       name = "patch";
       binName = "patch";
-      # Upstream nixpkgs attr is `gnupatch` (binary is `patch`). pkgsAttr must
-      # name it so the engine's stdenv override targets the right attr.
+      # The nixpkgs attr is `gnupatch`; the binary is `patch`.
       pkgsAttr = "gnupatch";
       smoke = [ "--version" ];
       smokePattern = "GNU patch";
 
       # Build via the unpin-llvm engine + emit a bitcode multicall module
-      # (one program). Windows cosmo path is untouched (engine is Linux-only).
+      # (one program). Windows goes through cosmo (./cosmo.nix), outside the
+      # engine.
       engine = "unpin-llvm";
       multicall = {
         programs = [{ name = "patch"; }];
