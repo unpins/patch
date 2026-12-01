@@ -49,5 +49,4 @@ The [Releases](https://github.com/unpins/patch/releases) page has standalone bin
 
 ## Build notes
 
-- **Windows:** built via [Cosmopolitan](https://github.com/jart/cosmopolitan), not mingw — patch's symlink-attack protection needs POSIX calls (`getrlimit`, `openat`) that mingw has no replacement for.
 - **Tests:** GNU patch's testsuite runs on native builds (0 failures under static-musl) and auto-skips on cross targets the build host can't execute.
